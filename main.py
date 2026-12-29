@@ -5,6 +5,7 @@ from telegram import Update
 from telegram.ext import (
     Application,
     CommandHandler,
+    CallbackQueryHandler,
     ContextTypes,
     MessageHandler,
     filters,
@@ -21,10 +22,10 @@ import estado
 # CONFIGURAÇÕES DO RENDER
 # ============================================================
 
-TOKEN = os.environ["BOT_TOKEN"]
-WEBHOOK_SECRET = os.environ["WEBHOOK_SECRET"]
-RENDER_URL = os.environ["RENDER_EXTERNAL_URL"].rstrip("/")
-PORT = int(os.environ.get("PORT", "10000"))
+TOKEN = os.getenv("BOT_TOKEN", "").strip()
+WEBHOOK_SECRET = os.getenv("WEBHOOK_SECRET", "").strip()
+RENDER_URL = os.getenv("RENDER_EXTERNAL_URL", "").strip().rstrip("/")
+PORT = int(os.getenv("PORT", "10000"))
 
 
 logging.basicConfig(
@@ -100,7 +101,10 @@ async def iniciar_emoji(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await emoji.emoji(update, context)
 
     if chat_id in emoji.PARTIDAS:
-        JOGO_ATIVO[chat_id] = "emoji"# ============================================================
+        JOGO_ATIVO[chat_id] = "emoji"
+
+
+# ============================================================
 # COMANDO /DICA
 # ============================================================
 
@@ -328,18 +332,15 @@ def criar_aplicacao():
 
     # Botões do Verdade ou Desafio
     app.add_handler(
-        __import__("telegram.ext", fromlist=["CallbackQueryHandler"])
-        .CallbackQueryHandler(vd.escolher, pattern=r"^vdd\|")
+        CallbackQueryHandler(vd.escolher, pattern=r"^vdd\|")
     )
 
     app.add_handler(
-        __import__("telegram.ext", fromlist=["CallbackQueryHandler"])
-        .CallbackQueryHandler(vd.escolher_alvo, pattern=r"^alvo\|")
+        CallbackQueryHandler(vd.escolher_alvo, pattern=r"^alvo\|")
     )
 
     app.add_handler(
-        __import__("telegram.ext", fromlist=["CallbackQueryHandler"])
-        .CallbackQueryHandler(vd.escolher_alvo_final, pattern=r"^alvofinal\|")
+        CallbackQueryHandler(vd.escolher_alvo_final, pattern=r"^alvofinal\|")
     )
 
     # Um único recebimento de mensagens para os palpites.
@@ -362,13 +363,29 @@ def criar_aplicacao():
 
 def main():
     if not TOKEN:
-        raise RuntimeError("BOT_TOKEN não foi configurado.")
+        raise RuntimeError(
+            "Falta configurar BOT_TOKEN nas variáveis de ambiente do Render."
+        )
 
     if not WEBHOOK_SECRET:
-        raise RuntimeError("WEBHOOK_SECRET não foi configurado.")
+        raise RuntimeError(
+            "Falta configurar WEBHOOK_SECRET nas variáveis de ambiente do Render."
+        )
 
     if not RENDER_URL:
-        raise RuntimeError("RENDER_EXTERNAL_URL não foi configurado.")
+        raise RuntimeError(
+            "Falta configurar RENDER_EXTERNAL_URL nas variáveis de ambiente do Render."
+        )
+
+    if not RENDER_URL.startswith("https://"):
+        raise RuntimeError(
+            "RENDER_EXTERNAL_URL precisa começar com https://."
+        )
+
+    if not 1 <= len(WEBHOOK_SECRET) <= 256:
+        raise RuntimeError(
+            "WEBHOOK_SECRET precisa ter entre 1 e 256 caracteres."
+        )
 
     app = criar_aplicacao()
 
