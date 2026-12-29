@@ -3,6 +3,7 @@ import os
 import logging
 import random
 import unicodedata
+import asyncio
 
 from telegram import Update
 from telegram.ext import (
@@ -51,7 +52,10 @@ PONTOS = {}
 
 def normalizar(texto):
     texto = unicodedata.normalize("NFD", texto.lower())
-    return "".join(c for c in texto if unicodedata.category(c) != "Mn").strip()
+    return "".join(
+        c for c in texto
+        if unicodedata.category(c) != "Mn"
+    ).strip()
 
 
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
@@ -151,6 +155,8 @@ async def responder(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
 
 def main():
+    asyncio.set_event_loop(asyncio.new_event_loop())
+
     app = Application.builder().token(TOKEN).build()
 
     app.add_handler(CommandHandler("start", start))
