@@ -10,11 +10,7 @@ from telegram.ext import (
     filters,
 )
 
-
-# ==============================
-# BANCO DE VERDADES
-# ==============================
-
+# Banco com 300 verdades e 300 desafios.
 VERDADES = [
     "Qual foi a maior mentira que você já contou?",
     "Você já fingiu gostar de alguém?",
@@ -116,8 +112,7 @@ VERDADES = [
     "Você já teve vontade de beijar alguém só de olhar?",
     "Qual foi a maior ousadia que você já teve coragem de fazer?",
     "Qual pergunta você teria medo de responder neste jogo?",
-] VERDADES += [
-    "Você já beijou alguém e depois descobriu algo que mudou sua opinião sobre a pessoa?",
+    "Você já beijou alguém e depois descobriu algo que mudou sua opinião?",
     "Você já teve interesse em duas pessoas ao mesmo tempo?",
     "Você já escondeu de alguém que estava conversando com outra pessoa?",
     "Você já ficou com alguém só porque estava carente?",
@@ -215,7 +210,6 @@ VERDADES = [
     "Qual foi a maior loucura que você faria por uma pessoa que ama?",
     "Se pudesse beijar uma pessoa deste grupo sem consequências, quem seria?",
     "Qual é uma coisa que você nunca admitiria em voz alta?",
-] VERDADES += [
     "Você já fingiu estar feliz por alguém enquanto sentia inveja?",
     "Você já teve vontade de abandonar tudo e começar uma vida nova?",
     "Você já mentiu para alguém sobre o motivo de um término?",
@@ -317,9 +311,8 @@ VERDADES = [
     "Você já teve um segredo que pretende levar para o túmulo?",
     "Qual foi a coisa mais inesperada que você já fez por atração?",
     "Qual é a verdade sobre você que ninguém aqui imagina?",
-] # ==============================
-# BANCO DE DESAFIOS
-# ==============================
+    "Você já fingiu não estar com ciúmes quando estava?"
+]
 
 DESAFIOS = [
     "Imite alguém deste grupo até alguém descobrir quem é.",
@@ -424,7 +417,105 @@ DESAFIOS = [
     "Escolha uma pessoa do grupo e faça um elogio bem criativo.",
     "Faça uma apresentação de dança como se estivesse em um palco.",
     "Diga uma frase dramática olhando diretamente para a câmera.",
-] DESAFIOS += [
+    "Imite a pessoa que iniciou o jogo.",
+    "Faça uma declaração de amor para a pessoa que o grupo escolher.",
+    "Fale durante 30 segundos como se estivesse bêbado.",
+    "Finja que está terminando um relacionamento por telefone.",
+    "Faça uma dança sensual sem mostrar nada íntimo.",
+    "Conte uma cantada tão ruim que faça todo mundo rir.",
+    "Imite alguém tentando esconder uma traição em uma novela.",
+    "Faça uma cena de alguém descobrindo uma mentira.",
+    "Escolha alguém para receber um elogio bem ousado.",
+    "Fale uma frase de conquista como se fosse um príncipe.",
+    "Finja que está tentando seduzir uma câmera.",
+    "Faça uma declaração de amor para o último objeto que tocou.",
+    "Imite alguém que acabou de encontrar seu ex na rua.",
+    "Cante uma música romântica olhando para a câmera.",
+    "Finja que está em um encontro desastroso.",
+    "Faça uma cena de ciúmes sem usar palavras.",
+    "Diga uma frase de efeito como se fosse protagonista de filme.",
+    "Imite alguém tentando disfarçar que está com vergonha.",
+    "Faça uma entrevista imaginária com a pessoa que você escolher.",
+    "Finja que está sendo entrevistado sobre sua vida amorosa.",
+    "Faça uma cantada usando o nome de um animal.",
+    "Fale como se estivesse muito bravo com uma mosca.",
+    "Imite alguém tentando pedir desculpas depois de uma grande besteira.",
+    "Faça uma cena de pedido de casamento exageradamente dramática.",
+    "Diga uma frase romântica como se fosse um vilão apaixonado.",
+    "Faça uma dança de 15 segundos com uma música imaginária.",
+    "Finja que está em um clipe musical triste.",
+    "Imite alguém tentando explicar uma mentira mal contada.",
+    "Faça uma declaração de amor usando somente perguntas.",
+    "Fale como se estivesse apresentando um programa de fofocas.",
+    "Escolha alguém e faça uma cantada improvisada.",
+    "Finja que está tentando convencer alguém a sair com você.",
+    "Faça uma imitação de alguém que acabou de ver uma mensagem comprometedora.",
+    "Cante o nome de alguém do grupo como se fosse uma música.",
+    "Faça uma cena de reencontro com uma pessoa que não vê há 10 anos.",
+    "Finja que está sendo expulso de um reality show.",
+    "Fale uma frase provocante com a maior naturalidade possível.",
+    "Imite alguém tentando conquistar uma pessoa muito difícil.",
+    "Faça uma cena de novela em que você foi traído.",
+    "Finja que está dando uma bronca em seu próprio coração.",
+    "Faça uma declaração para alguém usando apenas emojis falados.",
+    "Diga uma frase de duplo sentido sem rir.",
+    "Imite alguém tentando paquerar em uma festa.",
+    "Faça uma cena de alguém recebendo uma mensagem inesperada do ex.",
+    "Finja que está explicando por que merece uma segunda chance.",
+    "Faça uma dança como se tivesse acabado de ganhar na loteria.",
+    "Diga uma frase como se estivesse em uma cena de despedida.",
+    "Imite alguém que está tentando esconder que está apaixonado.",
+    "Faça uma propaganda de um encontro romântico perfeito.",
+    "Finja que está pedindo desculpas por uma traição fictícia.",
+    "Diga uma cantada usando o nome de uma fruta.",
+    "Faça uma cena de alguém sendo rejeitado e tentando manter a dignidade.",
+    "Imite uma pessoa tentando mentir para o próprio parceiro.",
+    "Finja que está em uma entrevista contando seu maior escândalo.",
+    "Faça uma declaração de amor com voz de locutor esportivo.",
+    "Diga três elogios diferentes para a pessoa que o grupo escolher.",
+    "Faça uma cena de alguém descobrindo que está sendo observado.",
+    "Imite alguém tentando conquistar uma pessoa pelo celular.",
+    "Finja que está em um encontro com uma celebridade.",
+    "Faça uma dança romântica sentado na cadeira.",
+    "Conte uma história de amor completamente inventada.",
+    "Diga uma frase como se estivesse confessando um segredo.",
+    "Imite alguém tentando se explicar depois de ser pego no flagra.",
+    "Faça uma cena de alguém recebendo uma declaração inesperada.",
+    "Finja que está em uma ligação com seu amor secreto.",
+    "Faça uma cantada usando o nome de uma cidade.",
+    "Fale como se estivesse narrando uma cena romântica de filme.",
+    "Imite alguém que está tentando disfarçar o nervosismo.",
+    "Faça uma declaração de amor para uma pessoa imaginária.",
+    "Finja que está dando conselhos amorosos para um amigo.",
+    "Diga uma frase de conquista usando apenas palavras que começam com C.",
+    "Faça uma cena de alguém tentando reconquistar o ex.",
+    "Imite alguém que acabou de receber um fora.",
+    "Finja que está apresentando seu novo namorado ou namorada ao grupo.",
+    "Faça uma dança de comemoração como se tivesse sido escolhido para um encontro.",
+    "Diga uma frase romântica com sotaque de outro país.",
+    "Imite alguém tentando esconder uma paixão proibida.",
+    "Faça uma cena de alguém descobrindo que seu crush está online.",
+    "Finja que está gravando um pedido de desculpas para alguém.",
+    "Faça uma declaração de amor em forma de rap.",
+    "Diga uma cantada usando o nome de uma comida.",
+    "Imite alguém tentando explicar por que sumiu por três dias.",
+    "Faça uma cena de alguém recebendo uma notícia amorosa inesperada.",
+    "Finja que está em um programa de namoro e precisa escolher alguém.",
+    "Faça uma declaração dramática para a pessoa que você escolher.",
+    "Diga uma frase como se estivesse tentando impressionar seus sogros.",
+    "Imite alguém que acabou de descobrir uma fofoca sobre si mesmo.",
+    "Faça uma cena de alguém tentando esconder uma mensagem no celular.",
+    "Finja que está disputando o coração de alguém em uma novela.",
+    "Faça uma dança engraçada enquanto canta uma música romântica.",
+    "Diga uma frase de conquista como se estivesse em um filme antigo.",
+    "Imite alguém tentando se declarar sem coragem.",
+    "Faça uma cena de alguém que acabou de encontrar o amor da vida.",
+    "Finja que está dando uma entrevista sobre seu primeiro beijo.",
+    "Faça uma cantada usando o nome de um objeto que esteja perto.",
+    "Diga uma frase como se estivesse fazendo uma confissão no tribunal.",
+    "Imite alguém que está tentando esconder que está com ciúmes.",
+    "Faça uma cena de despedida de um relacionamento fictício.",
+    "Finja que está participando de um concurso de cantadas.",
     "Dê um beijo na bochecha de {alvo}.",
     "Dê um cheiro no cangote de {alvo}.",
     "Beije a mão de {alvo} como se estivesse em um filme romântico.",
@@ -494,7 +585,6 @@ DESAFIOS = [
     "Escolha alguém para ficar de mãos dadas com você durante 30 segundos.",
     "Faça uma cena de primeiro encontro com {alvo}.",
     "Diga qual parte do visual de {alvo} você mais gostou.",
-    "Escolha alguém para receber um beijo na mão.",
     "Faça uma dança provocante por 30 segundos.",
     "Imite como você reagiria se {alvo} tentasse te beijar.",
     "Escolha alguém para fazer uma disputa de cantadas com você.",
@@ -517,21 +607,160 @@ DESAFIOS = [
     "Diga para {alvo} qual seria sua primeira impressão ao conhecer essa pessoa.",
     "Escolha alguém para fazer uma pose romântica com você.",
     "Faça uma imitação de alguém tentando seduzir outra pessoa.",
-    "Escolha alguém para receber um beijo na testa.",
     "Faça uma declaração provocante para a pessoa que você escolher.",
     "Faça uma dança sensual sentado em uma cadeira.",
     "Escolha alguém para fazer uma disputa de olhares sem rir.",
     "Dê um beijo na mão de quem você escolher.",
     "Faça uma cena de reencontro apaixonado com {alvo}.",
-    "Escolha alguém para receber uma massagem nas mãos.",
     "Faça uma cantada tão ousada que deixe o grupo surpreso.",
-    "Escolha alguém para um brinde com um shot de bebida da sua preferência, sem álcool ou com álcool apenas se for legal e seguro para todos."
-] async def escolher(update, context):
+    "Tome um shot de bebida da sua preferência no local seguro escolhido por {alvo}; pode ser sem álcool.",
+    "Beije o sovaco de {alvo}, somente se a pessoa concordar."
+]
+
+
+PARTIDAS = {}
+
+
+def nome_usuario(user):
+    return user.first_name or user.username or "Jogador"
+
+
+def sortear_jogador(partida):
+    jogadores = list(partida["jogadores"].values())
+    if len(jogadores) < 2:
+        return None
+
+    anteriores = [
+        jogador for jogador in jogadores
+        if jogador["id"] != partida.get("ultimo_jogador")
+    ]
+    escolhido = random.choice(anteriores or jogadores)
+    partida["ultimo_jogador"] = escolhido["id"]
+    return escolhido
+
+
+async def iniciar_rodada(bot, chat_id):
+    partida = PARTIDAS.get(chat_id)
+    if not partida or not partida["ativa"]:
+        return
+
+    jogador = sortear_jogador(partida)
+    if not jogador:
+        await bot.send_message(
+            chat_id,
+            "Não há participantes suficientes para continuar."
+        )
+        return
+
+    partida["jogador_atual"] = jogador["id"]
+    partida["aguardando_escolha"] = True
+    partida["aguardando_ok"] = False
+    partida["desafio_atual"] = None
+
+    botoes = InlineKeyboardMarkup([
+        [
+            InlineKeyboardButton("❤️ VERDADE", callback_data=f"vdd|{chat_id}|verdade"),
+            InlineKeyboardButton("😈 DESAFIO", callback_data=f"vdd|{chat_id}|desafio"),
+        ]
+    ])
+
+    await bot.send_message(
+        chat_id,
+        f"🎲 É a sua vez, {jogador['nome']}!\n\nEscolha: verdade ou desafio?",
+        reply_markup=botoes
+    )
+
+
+async def fechar_inscricoes(bot, chat_id):
+    await asyncio.sleep(30)
+
+    partida = PARTIDAS.get(chat_id)
+    if not partida or not partida["ativa"]:
+        return
+
+    partida["inscricoes_abertas"] = False
+    jogadores = list(partida["jogadores"].values())
+
+    if len(jogadores) < 2:
+        await bot.send_message(
+            chat_id,
+            "😕 Precisamos de pelo menos 2 participantes. Inicie outra partida com /vdd."
+        )
+        PARTIDAS.pop(chat_id, None)
+        return
+
+    lista = "\n".join(f"• {jogador['nome']}" for jogador in jogadores)
+    await bot.send_message(
+        chat_id,
+        "🔒 INSCRIÇÕES ENCERRADAS!\n\n"
+        f"Participantes:\n{lista}\n\n"
+        "Que comecem os jogos! 😈"
+    )
+    await iniciar_rodada(bot, chat_id)
+
+
+async def vdd(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    chat_id = update.effective_chat.id
+
+    if chat_id in PARTIDAS and PARTIDAS[chat_id]["ativa"]:
+        await update.message.reply_text(
+            "Já existe uma partida acontecendo neste grupo!"
+        )
+        return
+
+    PARTIDAS[chat_id] = {
+        "ativa": True,
+        "dono": update.effective_user.id,
+        "jogadores": {},
+        "inscricoes_abertas": True,
+        "jogador_atual": None,
+        "ultimo_jogador": None,
+        "aguardando_escolha": False,
+        "aguardando_ok": False,
+        "desafio_atual": None,
+        "verdades_usadas": set(),
+        "desafios_usados": set(),
+    }
+
+    await update.message.reply_text(
+        "🎭 VERDADE OU DESAFIO — MINDSHADE\n\n"
+        "As inscrições estão abertas por 30 segundos!\n\n"
+        "Digite /entrar para participar.\n"
+        "Depois do sorteio, escolha entre VERDADE e DESAFIO.\n\n"
+        "😈 Preparem-se!"
+    )
+    asyncio.create_task(fechar_inscricoes(context.bot, chat_id))
+
+
+async def entrar(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    chat_id = update.effective_chat.id
+    user = update.effective_user
+    partida = PARTIDAS.get(chat_id)
+
+    if not partida or not partida["ativa"]:
+        await update.message.reply_text("Não existe uma partida aberta. Use /vdd.")
+        return
+
+    if not partida["inscricoes_abertas"]:
+        await update.message.reply_text("As inscrições já foram encerradas!")
+        return
+
+    if user.id in partida["jogadores"]:
+        await update.message.reply_text("Você já está participando!")
+        return
+
+    partida["jogadores"][user.id] = {
+        "id": user.id,
+        "nome": nome_usuario(user)
+    }
+    await update.message.reply_text(f"✅ {nome_usuario(user)} entrou no jogo!")
+
+
+async def escolher(update: Update, context: ContextTypes.DEFAULT_TYPE):
     query = update.callback_query
     partes = query.data.split("|")
     chat_id = int(partes[1])
     escolha = partes[2]
-
     partida = PARTIDAS.get(chat_id)
 
     if not partida or not partida["ativa"]:
@@ -550,7 +779,6 @@ DESAFIOS = [
 
     if escolha == "verdade":
         partida["aguardando_escolha"] = False
-
         disponiveis = [
             pergunta for pergunta in VERDADES
             if pergunta not in partida["verdades_usadas"]
@@ -566,14 +794,11 @@ DESAFIOS = [
 
         pergunta = random.choice(disponiveis)
         partida["verdades_usadas"].add(pergunta)
-
         await query.answer()
         await query.message.reply_text(
-            f"❤️ VERDADE!\n\n"
-            f"{jogador['nome']}, {pergunta}\n\n"
+            f"❤️ VERDADE!\n\n{jogador['nome']}, {pergunta}\n\n"
             "Responda no grupo. Quando terminar, alguém pode enviar /ok."
         )
-
         partida["aguardando_ok"] = True
         return
 
@@ -598,24 +823,19 @@ DESAFIOS = [
 
         if "{alvo}" in desafio:
             botoes = InlineKeyboardMarkup([
-                [
-                    InlineKeyboardButton(
-                        "🎲 Sortear pessoa",
-                        callback_data=f"alvo|{chat_id}|sortear"
-                    )
-                ],
-                [
-                    InlineKeyboardButton(
-                        "👆 Quero escolher",
-                        callback_data=f"alvo|{chat_id}|escolher"
-                    )
-                ]
+                [InlineKeyboardButton(
+                    "🎲 Sortear pessoa",
+                    callback_data=f"alvo|{chat_id}|sortear"
+                )],
+                [InlineKeyboardButton(
+                    "👆 Quero escolher",
+                    callback_data=f"alvo|{chat_id}|escolher"
+                )]
             ])
-
             await query.answer()
             await query.message.reply_text(
-                f"😈 DESAFIO!\n\n"
-                f"{jogador['nome']}, {desafio.replace('{alvo}', '___')}\n\n"
+                f"😈 DESAFIO!\n\n{jogador['nome']}, "
+                f"{desafio.replace('{alvo}', '___')}\n\n"
                 "Quem vai participar? Você pode sortear ou escolher:",
                 reply_markup=botoes
             )
@@ -626,17 +846,14 @@ DESAFIOS = [
             f"😈 DESAFIO!\n\n{jogador['nome']}, {desafio}\n\n"
             "Quando terminar, alguém pode enviar /ok."
         )
-
         partida["aguardando_ok"] = True
 
 
-async def escolher_alvo(update, context):
+async def escolher_alvo(update: Update, context: ContextTypes.DEFAULT_TYPE):
     query = update.callback_query
     partes = query.data.split("|")
-
     chat_id = int(partes[1])
     modo = partes[2]
-
     partida = PARTIDAS.get(chat_id)
 
     if not partida or not partida["ativa"]:
@@ -644,17 +861,18 @@ async def escolher_alvo(update, context):
         return
 
     if query.from_user.id != partida["jogador_atual"]:
-        await query.answer("Somente quem está cumprindo o desafio pode escolher.", show_alert=True)
+        await query.answer(
+            "Somente quem está cumprindo o desafio pode escolher.",
+            show_alert=True
+        )
         return
 
     desafio = partida.get("desafio_atual")
-
     if not desafio:
         await query.answer("Não há desafio aguardando escolha.", show_alert=True)
         return
 
     jogador = partida["jogadores"][query.from_user.id]
-
     outros = [
         pessoa for pessoa in partida["jogadores"].values()
         if pessoa["id"] != jogador["id"]
@@ -666,33 +884,29 @@ async def escolher_alvo(update, context):
 
     if modo == "sortear":
         alvo = random.choice(outros)
-    else:
-        botoes = [
-            [InlineKeyboardButton(
-                pessoa["nome"],
-                callback_data=f"alvofinal|{chat_id}|{pessoa['id']}"
-            )]
-            for pessoa in outros
-        ]
-
         await query.answer()
-        await query.message.reply_text(
-            "👆 Escolha quem vai participar do desafio:",
-            reply_markup=InlineKeyboardMarkup(botoes)
-        )
+        await finalizar_desafio(query, partida, jogador, alvo)
         return
 
+    botoes = [
+        [InlineKeyboardButton(
+            pessoa["nome"],
+            callback_data=f"alvofinal|{chat_id}|{pessoa['id']}"
+        )]
+        for pessoa in outros
+    ]
     await query.answer()
-    await finalizar_desafio(query, partida, jogador, alvo)
+    await query.message.reply_text(
+        "👆 Escolha quem vai participar do desafio:",
+        reply_markup=InlineKeyboardMarkup(botoes)
+    )
 
 
-async def escolher_alvo_final(update, context):
+async def escolher_alvo_final(update: Update, context: ContextTypes.DEFAULT_TYPE):
     query = update.callback_query
     partes = query.data.split("|")
-
     chat_id = int(partes[1])
     alvo_id = int(partes[2])
-
     partida = PARTIDAS.get(chat_id)
 
     if not partida or not partida["ativa"]:
@@ -700,7 +914,10 @@ async def escolher_alvo_final(update, context):
         return
 
     if query.from_user.id != partida["jogador_atual"]:
-        await query.answer("Somente quem está cumprindo o desafio pode escolher.", show_alert=True)
+        await query.answer(
+            "Somente quem está cumprindo o desafio pode escolher.",
+            show_alert=True
+        )
         return
 
     jogador = partida["jogadores"][query.from_user.id]
@@ -716,24 +933,56 @@ async def escolher_alvo_final(update, context):
 
 async def finalizar_desafio(query, partida, jogador, alvo):
     desafio = partida["desafio_atual"].replace("{alvo}", alvo["nome"])
-
     partida["desafio_atual"] = None
     partida["aguardando_ok"] = True
 
     await query.message.reply_text(
-        f"😈 DESAFIO!\n\n"
-        f"{jogador['nome']}, {desafio}\n\n"
-        "Quando terminar, alguém pode enviar /ok."
-    ) def registrar(app: Application):
-    grupo = filters.ChatType.GROUPS
+        f"😈 DESAFIO!\n\n{jogador['nome']}, {desafio}\n\n"
+        "Quando terminar, alguém pode enviar /ok. "
+        "Qualquer participante pode recusar contato físico ou trocar o desafio."
+    )
 
+
+async def ok(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    chat_id = update.effective_chat.id
+    partida = PARTIDAS.get(chat_id)
+
+    if not partida or not partida["ativa"] or not partida["aguardando_ok"]:
+        return
+
+    partida["aguardando_ok"] = False
+    await update.message.reply_text(
+        "✅ Rodada concluída! Sorteando o próximo..."
+    )
+    await iniciar_rodada(context.bot, chat_id)
+
+
+async def parar(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    chat_id = update.effective_chat.id
+    partida = PARTIDAS.get(chat_id)
+
+    if not partida:
+        await update.message.reply_text("Não existe partida em andamento.")
+        return
+
+    if update.effective_user.id != partida["dono"]:
+        await update.message.reply_text(
+            "Somente quem iniciou a partida pode encerrá-la."
+        )
+        return
+
+    PARTIDAS.pop(chat_id, None)
+    await update.message.reply_text(
+        "🛑 Partida encerrada!\n\nObrigado por jogar Mindshade. 😈"
+    )
+
+
+def registrar(app: Application):
+    grupo = filters.ChatType.GROUPS
     app.add_handler(CommandHandler("vdd", vdd, filters=grupo))
     app.add_handler(CommandHandler("entrar", entrar, filters=grupo))
     app.add_handler(CommandHandler("ok", ok, filters=grupo))
     app.add_handler(CommandHandler("parar", parar, filters=grupo))
-
     app.add_handler(CallbackQueryHandler(escolher, pattern=r"^vdd\|"))
-
     app.add_handler(CallbackQueryHandler(escolher_alvo, pattern=r"^alvo\|"))
-
     app.add_handler(CallbackQueryHandler(escolher_alvo_final, pattern=r"^alvofinal\|"))
