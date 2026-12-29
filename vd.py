@@ -671,33 +671,44 @@ async def iniciar_rodada(bot, chat_id):
     )
 
 
-async def fechar_inscricoes(bot, chat_id):
-    await asyncio.sleep(30)
+async def fechar_inscricoes(bot, chat_id, partida_original):
+    try:
+        await asyncio.sleep(30)
 
-    partida = PARTIDAS.get(chat_id)
-    if not partida or not partida["ativa"]:
-        return
+        # Confere se esta ainda é a mesma partida. Assim, um temporizador
+        # antigo nunca consegue encerrar uma partida nova no mesmo grupo.
+        if PARTIDAS.get(chat_id) is not partida_original:
+            return
+        if not partida_original or not partida_original["ativa"]:
+            return
 
-    partida["inscricoes_abertas"] = False
-    jogadores = list(partida["jogadores"].values())
+        partida = partida_original
 
-    if len(jogadores) < 2:
+        partida["inscricoes_abertas"] = False
+        jogadores = list(partida["jogadores"].values())
+
+        if len(jogadores) < 2:
+            await bot.send_message(
+                chat_id,
+                "😕 Precisamos de pelo menos 2 participantes. Inicie outra partida com /vdd."
+            )
+            if PARTIDAS.get(chat_id) is partida_original:
+                partida_original["ativa"] = False
+                PARTIDAS.pop(chat_id, None)
+            return
+
+        lista = "\n".join(f"• {jogador['nome']}" for jogador in jogadores)
         await bot.send_message(
             chat_id,
-            "😕 Precisamos de pelo menos 2 participantes. Inicie outra partida com /vdd."
+            "🔒 INSCRIÇÕES ENCERRADAS!\n\n"
+            f"Participantes:\n{lista}\n\n"
+            "Que comecem os jogos! 😈"
         )
-        PARTIDAS.pop(chat_id, None)
-        return
+        await iniciar_rodada(bot, chat_id)
 
-    lista = "\n".join(f"• {jogador['nome']}" for jogador in jogadores)
-    await bot.send_message(
-        chat_id,
-        "🔒 INSCRIÇÕES ENCERRADAS!\n\n"
-        f"Participantes:\n{lista}\n\n"
-        "Que comecem os jogos! 😈"
-    )
-    await iniciar_rodada(bot, chat_id)
-
+    finally:
+        if PARTIDAS.get(chat_id) is partida_original:
+            partida_original["task_inscricoes"] = None
 
 async def vdd(update: Update, context: ContextTypes.DEFAULT_TYPE):
     chat_id = update.effective_chat.id
@@ -720,6 +731,7 @@ async def vdd(update: Update, context: ContextTypes.DEFAULT_TYPE):
         "desafio_atual": None,
         "verdades_usadas": set(),
         "desafios_usados": set(),
+        "task_inscricoes": None,
     }
 
     await update.message.reply_text(
@@ -729,7 +741,23 @@ async def vdd(update: Update, context: ContextTypes.DEFAULT_TYPE):
         "Depois do sorteio, escolha entre VERDADE e DESAFIO.\n\n"
         "😈 Preparem-se!"
     )
-    asyncio.create_task(fechar_inscricoes(context.bot, chat_id))
+    partida = PARTIDAS[chat_id]
+    partida["task_inscricoes"] = asyncio.create_task(
+        fechar_inscricoes(context.bot, chat_id, partida)
+    )
+
+
+def cancelar_partida(chat_id):
+    """Encerra a partida do grupo e cancela o temporizador de inscrições."""
+    partida = PARTIDAS.pop(chat_id, None)
+    if not partida:
+        return
+
+    partida["ativa"] = False
+    tarefa = partida.get("task_inscricoes")
+    if tarefa and not tarefa.done() and tarefa is not asyncio.current_task():
+        tarefa.cancel()
+
 
 
 async def entrar(update: Update, context: ContextTypes.DEFAULT_TYPE):
@@ -971,15 +999,16 @@ async def parar(update: Update, context: ContextTypes.DEFAULT_TYPE):
         )
         return
 
-    PARTIDAS.pop(chat_id, None)
+    cancelar_partida(chat_id)
     await update.message.reply_text(
         "🛑 Partida encerrada!\n\nObrigado por jogar Mindshade. 😈"
     )
 
 
-def registrar(app: Application):
+def registrar(app: Application, registrar_inicio=True):
     grupo = filters.ChatType.GROUPS
-    app.add_handler(CommandHandler("vdd", vdd, filters=grupo))
+    if registrar_inicio:
+        app.add_handler(CommandHandler("vdd", vdd, filters=grupo))
     app.add_handler(CommandHandler("entrar", entrar, filters=grupo))
     app.add_handler(CommandHandler("ok", ok, filters=grupo))
     app.add_handler(CommandHandler("parar", parar, filters=grupo))
