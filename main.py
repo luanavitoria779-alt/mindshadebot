@@ -1,176 +1,376 @@
-
 import os
 import logging
-import random
-import unicodedata
-import asyncio
 
 from telegram import Update
 from telegram.ext import (
     Application,
     CommandHandler,
-    MessageHandler,
     ContextTypes,
+    MessageHandler,
     filters,
 )
 
-logging.basicConfig(
-    format="%(asctime)s - %(name)s - %(levelname)s - %(message)s",
-    level=logging.INFO,
-)
+import vd
+import adivinha
+import emoji
+import anonimo
+import estado
+
+
+# ============================================================
+# CONFIGURAÇÕES DO RENDER
+# ============================================================
 
 TOKEN = os.environ["BOT_TOKEN"]
 WEBHOOK_SECRET = os.environ["WEBHOOK_SECRET"]
 RENDER_URL = os.environ["RENDER_EXTERNAL_URL"].rstrip("/")
 PORT = int(os.environ.get("PORT", "10000"))
 
-VERDADES = [
-    "Qual foi sua maior vergonha?",
-    "Você já mentiu para alguém deste grupo?",
-    "Qual é seu maior medo?",
-    "Quem do grupo você gostaria de conhecer melhor?",
-    "Qual foi sua paixão mais inesperada?",
-]
 
-DESAFIOS = [
-    "Mande um emoji que represente seu humor agora.",
-    "Fale uma qualidade de alguém do grupo.",
-    "Escreva uma frase como se fosse um vilão.",
-    "Conte uma situação engraçada que viveu.",
-    "Deixe outra pessoa escolher seu próximo emoji.",
-]
+logging.basicConfig(
+    format="%(asctime)s - %(name)s - %(levelname)s - %(message)s",
+    level=logging.INFO,
+)
 
-PERGUNTAS = [
-    ("O que tem dentes, mas não morde?", "pente"),
-    ("O que sobe e nunca desce?", "idade"),
-    ("Quanto mais tira, maior fica. O que é?", "buraco"),
-    ("O que tem mãos, mas não pode bater palmas?", "relogio"),
-]
-
-PONTOS = {}
+logger = logging.getLogger(__name__)
 
 
-def normalizar(texto):
-    texto = unicodedata.normalize("NFD", texto.lower())
-    return "".join(
-        c for c in texto
-        if unicodedata.category(c) != "Mn"
-    ).strip()
+# ============================================================
+# CONTROLE CENTRAL DOS JOGOS
+# ============================================================
+
+# Guarda qual jogo está ativo em cada grupo.
+# Cada grupo pode ter seu próprio jogo.
+
+JOGO_ATIVO = {}
+
+
+def encerrar_jogos_dos_modulos(chat_id):
+    """
+    Encerra as partidas anteriores do grupo,
+    sem apagar o histórico de desafios e temas usados.
+    """
+
+    # Encerra Verdade ou Desafio e cancela seu temporizador.
+    vd.cancelar_partida(chat_id)
+
+    # Encerra Adivinha.
+    adivinha.encerrar_partida(chat_id)
+
+    # Encerra Emoji.
+    emoji.PARTIDAS.pop(chat_id, None)
+
+    # Limpa o controle central.
+    JOGO_ATIVO.pop(chat_id, None)
+
+
+# ============================================================
+# INICIAR OS JOGOS
+# ============================================================
+
+async def iniciar_vdd(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    chat_id = update.effective_chat.id
+
+    encerrar_jogos_dos_modulos(chat_id)
+
+    await vd.vdd(update, context)
+
+    partida = vd.PARTIDAS.get(chat_id)
+
+    if partida and partida.get("ativa"):
+        JOGO_ATIVO[chat_id] = "vdd"
+
+
+async def iniciar_adivinha(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    chat_id = update.effective_chat.id
+
+    encerrar_jogos_dos_modulos(chat_id)
+
+    await adivinha.adivinha(update, context)
+
+    if chat_id in adivinha.PARTIDAS:
+        JOGO_ATIVO[chat_id] = "adivinha"
+
+
+async def iniciar_emoji(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    chat_id = update.effective_chat.id
+
+    encerrar_jogos_dos_modulos(chat_id)
+
+    await emoji.emoji(update, context)
+
+    if chat_id in emoji.PARTIDAS:
+        JOGO_ATIVO[chat_id] = "emoji"# ============================================================
+# COMANDO /DICA
+# ============================================================
+
+async def dica(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    chat_id = update.effective_chat.id
+    jogo = JOGO_ATIVO.get(chat_id)
+
+    if jogo == "adivinha" and chat_id in adivinha.PARTIDAS:
+        await adivinha.dica(update, context)
+        return
+
+    if jogo == "emoji" and chat_id in emoji.PARTIDAS:
+        await emoji.dica(update, context)
+        return
+
+    if jogo == "vdd":
+        await update.effective_message.reply_text(
+            "🎭 O Verdade ou Desafio não possui dicas. "
+            "Escolha uma opção ou use /ok para continuar."
+        )
+        return
+
+    JOGO_ATIVO.pop(chat_id, None)
+
+    await update.effective_message.reply_text(
+        "Não há nenhum jogo com dicas ativo neste grupo."
+    )
+
+
+# ============================================================
+# COMANDO /PULAR
+# ============================================================
+
+async def pular(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    chat_id = update.effective_chat.id
+    jogo = JOGO_ATIVO.get(chat_id)
+
+    if jogo == "adivinha" and chat_id in adivinha.PARTIDAS:
+        await adivinha.pular_tema(update, context)
+        return
+
+    if jogo == "emoji" and chat_id in emoji.PARTIDAS:
+        await emoji.pular(update, context)
+
+        if chat_id not in emoji.PARTIDAS:
+            JOGO_ATIVO.pop(chat_id, None)
+
+        return
+
+    if jogo == "vdd":
+        await update.effective_message.reply_text(
+            "🎭 Para avançar no Verdade ou Desafio, "
+            "termine a rodada e use /ok. Para encerrar, use /parar."
+        )
+        return
+
+    JOGO_ATIVO.pop(chat_id, None)
+
+    await update.effective_message.reply_text(
+        "Não há nenhum jogo ativo para pular neste grupo."
+    )
+
+
+# ============================================================
+# COMANDOS DO VERDADE OU DESAFIO
+# ============================================================
+
+async def entrar_vdd(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    chat_id = update.effective_chat.id
+
+    if JOGO_ATIVO.get(chat_id) != "vdd":
+        await update.effective_message.reply_text(
+            "Não existe uma inscrição aberta. Use /vdd."
+        )
+        return
+
+    await vd.entrar(update, context)
+
+
+async def ok_vdd(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    chat_id = update.effective_chat.id
+
+    if JOGO_ATIVO.get(chat_id) != "vdd":
+        await update.effective_message.reply_text(
+            "Não existe uma partida de Verdade ou Desafio ativa."
+        )
+        return
+
+    await vd.ok(update, context)
+
+    if chat_id not in vd.PARTIDAS:
+        JOGO_ATIVO.pop(chat_id, None)
+
+
+async def parar_vdd(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    chat_id = update.effective_chat.id
+
+    if JOGO_ATIVO.get(chat_id) != "vdd":
+        await update.effective_message.reply_text(
+            "Não existe uma partida de Verdade ou Desafio ativa."
+        )
+        return
+
+    await vd.parar(update, context)
+
+    if chat_id not in vd.PARTIDAS:
+        JOGO_ATIVO.pop(chat_id, None)
+
+
+# ============================================================
+# RECEBER RESPOSTAS DE ADIVINHA E EMOJI
+# ============================================================
+
+async def receber_resposta(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    chat_id = update.effective_chat.id
+    jogo = JOGO_ATIVO.get(chat_id)
+
+    if jogo == "adivinha":
+        if chat_id in adivinha.PARTIDAS:
+            await adivinha.receber_palpite(update, context)
+        else:
+            JOGO_ATIVO.pop(chat_id, None)
+
+        return
+
+    if jogo == "emoji":
+        if chat_id in emoji.PARTIDAS:
+            await emoji.receber_resposta(update, context)
+        else:
+            JOGO_ATIVO.pop(chat_id, None)
+
+        return
+
+
+# ============================================================
+# MENU PRINCIPAL
+# ============================================================
+
+TEXTO_JOGOS = (
+    "🌑 MINDSHADE — JOGOS\n\n"
+    "🎭 /vdd — Verdade ou Desafio\n"
+    "🧩 /adivinha — Jogo de adivinhação\n"
+    "🎬 /emoji — Adivinhar filmes, desenhos e outros por emojis\n\n"
+    "💡 /dica — Pedir uma dica\n"
+    "⏭️ /pular — Pular o desafio ou tema\n"
+    "🏆 /ranking — Ver o ranking do grupo\n\n"
+    "🕶️ /anonimo — Enviar mensagem anônima pelo privado do bot\n\n"
+    "Use /jogos para mostrar esta lista novamente."
+)
 
 
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    await update.message.reply_text(
-        "🖤 Bem-vindo ao MINDSHADE!\n\n"
-        "Um mundo de jogos, desafios e mistérios.\n\n"
-        "🎭 /vd - Verdade ou Desafio\n"
-        "🧩 /adivinha - Adivinhe a resposta\n"
-        "🎲 /emoji - Desafio de emojis\n"
-        "🏆 /ranking - Ver pontuação\n"
-        "❔ /jogos - Ver todos os jogos"
+    await update.effective_message.reply_text(
+        "🌑 BEM-VINDO AO MINDSHADE!\n\n"
+        "Prepare-se para jogar, desafiar os amigos e se divertir!\n\n"
+        + TEXTO_JOGOS
     )
 
 
 async def jogos(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    await update.message.reply_text(
-        "🖤 JOGOS MINDSHADE\n\n"
-        "/vd - Verdade ou Desafio\n"
-        "/adivinha - Charadas\n"
-        "/emoji - Desafio de emojis\n"
-        "/ranking - Ranking do grupo"
-    )
+    await update.effective_message.reply_text(TEXTO_JOGOS)
 
 
-async def vd(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    if random.choice([True, False]):
-        texto = "🎭 VERDADE 🗣️\n\n" + random.choice(VERDADES)
-    else:
-        texto = "🔥 DESAFIO\n\n" + random.choice(DESAFIOS)
-
-    await update.message.reply_text(texto)
-
-
-async def adivinha(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    pergunta, resposta = random.choice(PERGUNTAS)
-    context.chat_data["resposta"] = resposta
-
-    await update.message.reply_text(
-        f"🧩 CHARADA\n\n{pergunta}\n\n"
-        "Responda aqui no grupo!"
-    )
-
-
-async def emoji(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    desafios = [
-        "🐱👑 — Que personagem é esse?",
-        "🌧️☂️ — O que combina com esses emojis?",
-        "🚀🌕 — Para onde estamos indo?",
-        "🍕❤️ — Qual é a sua interpretação?",
-        "🦁👑 — Que filme esses emojis representam?",
-    ]
-
-    await update.message.reply_text(
-        "🎲 DESAFIO DE EMOJIS\n\n" + random.choice(desafios)
-    )
-
+# ============================================================
+# RANKING
+# ============================================================
 
 async def ranking(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    chat_id = update.effective_chat.id
-    dados = PONTOS.get(chat_id, {})
+    chat = update.effective_chat
 
-    if not dados:
-        await update.message.reply_text("🏆 O ranking ainda está vazio!")
+    if chat.type not in ("group", "supergroup"):
+        await update.effective_message.reply_text(
+            "🏆 O ranking deve ser consultado dentro do grupo."
+        )
         return
 
-    ordenado = sorted(dados.items(), key=lambda item: item[1], reverse=True)
-    texto = "🏆 RANKING MINDSHADE\n\n"
+    jogadores = estado.obter_ranking(chat.id)
 
-    for posicao, (nome, pontos) in enumerate(ordenado[:10], 1):
-        texto += f"{posicao}. {nome} — {pontos} pontos\n"
-
-    await update.message.reply_text(texto)
-
-
-async def responder(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    resposta = context.chat_data.get("resposta")
-
-    if not resposta or not update.message or not update.message.text:
+    if not jogadores:
+        await update.effective_message.reply_text(
+            "🏆 Ainda não existem pontos neste grupo.\n\n"
+            "Comecem a jogar para aparecer no ranking!"
+        )
         return
 
-    tentativa = normalizar(update.message.text)
+    linhas = ["🏆 RANKING MINDSHADE\n"]
 
-    if tentativa == normalizar(resposta):
-        usuario = update.effective_user
-        chat_id = update.effective_chat.id
-        nome = usuario.first_name
-
-        PONTOS.setdefault(chat_id, {})
-        PONTOS[chat_id][nome] = PONTOS[chat_id].get(nome, 0) + 1
-
-        context.chat_data.pop("resposta", None)
-
-        await update.message.reply_text(
-            f"🎉 Parabéns, {nome}!\n"
-            "Você acertou e ganhou 1 ponto!"
+    for posicao, jogador in enumerate(jogadores[:20], start=1):
+        linhas.append(
+            f"{posicao}º {jogador['nome']} — {jogador['pontos']} pontos"
         )
 
+    await update.effective_message.reply_text("\n".join(linhas))
 
-def main():
-    asyncio.set_event_loop(asyncio.new_event_loop())
 
+# ============================================================
+# REGISTRAR TODOS OS COMANDOS
+# ============================================================
+
+def criar_aplicacao():
     app = Application.builder().token(TOKEN).build()
 
+    grupos = filters.ChatType.GROUPS
+
+    # Menu
     app.add_handler(CommandHandler("start", start))
     app.add_handler(CommandHandler("jogos", jogos))
-    app.add_handler(CommandHandler("vd", vd))
-    app.add_handler(CommandHandler("adivinha", adivinha))
-    app.add_handler(CommandHandler("emoji", emoji))
+
+    # Ranking
     app.add_handler(CommandHandler("ranking", ranking))
 
+    # Início dos jogos
+    app.add_handler(CommandHandler("vdd", iniciar_vdd, filters=grupos))
+    app.add_handler(CommandHandler("adivinha", iniciar_adivinha, filters=grupos))
+    app.add_handler(CommandHandler("emoji", iniciar_emoji, filters=grupos))
+
+    # Comandos centrais
+    app.add_handler(CommandHandler("dica", dica, filters=grupos))
+    app.add_handler(CommandHandler("pular", pular, filters=grupos))
+
+    # Comandos do Verdade ou Desafio
+    app.add_handler(CommandHandler("entrar", entrar_vdd, filters=grupos))
+    app.add_handler(CommandHandler("ok", ok_vdd, filters=grupos))
+    app.add_handler(CommandHandler("parar", parar_vdd, filters=grupos))
+
+    # Botões do Verdade ou Desafio
     app.add_handler(
-        MessageHandler(filters.TEXT & ~filters.COMMAND, responder)
+        __import__("telegram.ext", fromlist=["CallbackQueryHandler"])
+        .CallbackQueryHandler(vd.escolher, pattern=r"^vdd\|")
     )
 
-    print("MINDSHADE iniciado com webhook!")
+    app.add_handler(
+        __import__("telegram.ext", fromlist=["CallbackQueryHandler"])
+        .CallbackQueryHandler(vd.escolher_alvo, pattern=r"^alvo\|")
+    )
+
+    app.add_handler(
+        __import__("telegram.ext", fromlist=["CallbackQueryHandler"])
+        .CallbackQueryHandler(vd.escolher_alvo_final, pattern=r"^alvofinal\|")
+    )
+
+    # Um único recebimento de mensagens para os palpites.
+    app.add_handler(
+        MessageHandler(
+            grupos & filters.TEXT & ~filters.COMMAND,
+            receber_resposta,
+        )
+    )
+
+    # Modo anônimo
+    anonimo.registrar(app)
+
+    return app
+
+
+# ============================================================
+# INICIALIZAÇÃO NO RENDER
+# ============================================================
+
+def main():
+    if not TOKEN:
+        raise RuntimeError("BOT_TOKEN não foi configurado.")
+
+    if not WEBHOOK_SECRET:
+        raise RuntimeError("WEBHOOK_SECRET não foi configurado.")
+
+    if not RENDER_URL:
+        raise RuntimeError("RENDER_EXTERNAL_URL não foi configurado.")
+
+    app = criar_aplicacao()
 
     app.run_webhook(
         listen="0.0.0.0",
