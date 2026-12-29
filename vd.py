@@ -1056,4 +1056,4 @@ def registrar(app: Application, registrar_inicio=True):
     app.add_handler(CommandHandler("parar", parar, filters=grupo))
     app.add_handler(CallbackQueryHandler(escolher, pattern=r"^vdd\|"))
     app.add_handler(CallbackQueryHandler(escolher_alvo, pattern=r"^alvo\|"))
-    app.add_handler(CallbackQueryHandler(escolh
+    app.add_handler(CallbackQueryHandler(escolher_alvo_final, pattern=r"^alvofinal\|"))
