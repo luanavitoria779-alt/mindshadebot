@@ -4709,7 +4709,8 @@ DESAFIOS = [
 ]
 
 PARTIDAS = {}
-DESAFIOS_USADOS = set()
+# Cada grupo mantém seu próprio histórico de desafios já sorteados.
+DESAFIOS_USADOS = {}
 
 
 def normalizar(texto: str) -> str:
@@ -4738,36 +4739,37 @@ def resposta_correta(texto: str, desafio: dict) -> bool:
     return False
 
 
-def sortear_desafio():
+def sortear_desafio(chat_id: int):
+    usados = DESAFIOS_USADOS.setdefault(chat_id, set())
     disponiveis = [
         i for i in range(len(DESAFIOS))
-        if i not in DESAFIOS_USADOS
+        if i not in usados
     ]
     if not disponiveis:
         return None
 
     indice = random.choice(disponiveis)
-    DESAFIOS_USADOS.add(indice)
+    usados.add(indice)
     return DESAFIOS[indice]
 
 
 def formatar_desafio(desafio: dict) -> str:
     return (
-        "🎭 DESAFIO EMOJI!\\n\\n"
-        f"{desafio['emoji']}\\n\\n"
-        "O que esses emojis representam?\\n\\n"
+        "🎭 DESAFIO EMOJI!\n\n"
+        f"{desafio['emoji']}\n\n"
+        "O que esses emojis representam?\n\n"
         "💡 Digite /dica se precisar de ajuda."
     )
 
 
 async def iniciar_rodada(chat_id: int, context: ContextTypes.DEFAULT_TYPE):
-    desafio = sortear_desafio()
+    desafio = sortear_desafio(chat_id)
 
     if desafio is None:
         PARTIDAS.pop(chat_id, None)
         await context.bot.send_message(
             chat_id,
-            "🏁 Acabaram os 400 desafios inéditos!\\n"
+            "🏁 Acabaram os 400 desafios inéditos!\n"
             "Não vou repetir nenhum nesta sessão. ❤️"
         )
         return
@@ -4800,7 +4802,7 @@ async def dica(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
     texto = partida["desafio"]["dicas"][usadas]
     partida["dicas_usadas"] += 1
-    await update.effective_message.reply_text(f"💡 DICA {usadas + 1}/3:\\n\\n{texto}")
+    await update.effective_message.reply_text(f"💡 DICA {usadas + 1}/3:\n\n{texto}")
 
 
 async def pular(update: Update, context: ContextTypes.DEFAULT_TYPE):
@@ -4851,18 +4853,22 @@ async def receber_resposta(update: Update, context: ContextTypes.DEFAULT_TYPE):
     PARTIDAS.pop(chat_id, None)
 
     await update.message.reply_text(
-        f"🎉 ACERTOU!\\n\\n"
-        f"🏆 {nome} descobriu a resposta!\\n"
-        f"✅ Resposta: {desafio['resposta']}\\n"
+        f"🎉 ACERTOU!\n\n"
+        f"🏆 {nome} descobriu a resposta!\n"
+        f"✅ Resposta: {desafio['resposta']}\n"
         f"⭐ +{pontos} pontos!"
     )
     await iniciar_rodada(chat_id, context)
 
 
-def resetar_historico():
-    """Limpa o histórico de desafios usados e as partidas do Emoji."""
-    DESAFIOS_USADOS.clear()
-    PARTIDAS.clear()
+def resetar_historico(chat_id: int = None):
+    """Limpa o histórico de um grupo ou, sem argumento, de todos os grupos."""
+    if chat_id is None:
+        DESAFIOS_USADOS.clear()
+        PARTIDAS.clear()
+    else:
+        DESAFIOS_USADOS.pop(chat_id, None)
+        PARTIDAS.pop(chat_id, None)
 
 
 def registrar(
