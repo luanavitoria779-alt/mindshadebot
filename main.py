@@ -1,5 +1,6 @@
 import os
 import logging
+import asyncio
 
 from telegram import Update
 from telegram.ext import (
@@ -361,6 +362,34 @@ def criar_aplicacao():
 # INICIALIZAÇÃO NO RENDER
 # ============================================================
 
+async def executar_webhook(app):
+    """Inicia o bot e mantém o processo ativo no Render."""
+    await app.initialize()
+
+    try:
+        await app.updater.start_webhook(
+            listen="0.0.0.0",
+            port=PORT,
+            url_path="telegram",
+            webhook_url=f"{RENDER_URL}/telegram",
+            secret_token=WEBHOOK_SECRET,
+            drop_pending_updates=True,
+        )
+
+        await app.start()
+        logger.info("MINDSHADE iniciado e aguardando atualizações do Telegram.")
+
+        # Mantém o processo ativo enquanto o serviço estiver em execução.
+        await asyncio.Event().wait()
+
+    finally:
+        if app.updater and app.updater.running:
+            await app.updater.stop()
+        if app.running:
+            await app.stop()
+        await app.shutdown()
+
+
 def main():
     if not TOKEN:
         raise RuntimeError(
@@ -388,15 +417,7 @@ def main():
         )
 
     app = criar_aplicacao()
-
-    app.run_webhook(
-        listen="0.0.0.0",
-        port=PORT,
-        url_path="telegram",
-        webhook_url=f"{RENDER_URL}/telegram",
-        secret_token=WEBHOOK_SECRET,
-        drop_pending_updates=True,
-    )
+    asyncio.run(executar_webhook(app))
 
 
 if __name__ == "__main__":
