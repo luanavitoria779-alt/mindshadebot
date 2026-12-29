@@ -1,3 +1,4 @@
+
 import random
 import re
 import unicodedata
@@ -1015,6 +1016,11 @@ async def receber_palpite(update: Update, context: ContextTypes.DEFAULT_TYPE):
 # Será chamado pelo estado.py ao iniciar nova sessão.
 # ==================================================
 
+def encerrar_partida(chat_id):
+    """Encerra somente a partida ativa, preservando o histórico de temas."""
+    return PARTIDAS.pop(chat_id, None)
+
+
 def resetar_historico(chat_id):
     TEMAS_USADOS.pop(chat_id, None)
     RESPOSTAS_USADAS.pop(chat_id, None)
@@ -1025,14 +1031,28 @@ def resetar_historico(chat_id):
 # REGISTRAR COMANDOS NO BOT
 # ==================================================
 
-def registrar(app: Application):
-    app.add_handler(CommandHandler("adivinha", adivinha))
-    app.add_handler(CommandHandler("dica", dica))
-    app.add_handler(CommandHandler("pular", pular_tema))
+def registrar(
+    app: Application,
+    registrar_comandos: bool = True,
+    registrar_mensagens: bool = True,
+):
+    """Registra handlers.
 
-    app.add_handler(
-        MessageHandler(
-            filters.TEXT & ~filters.COMMAND & filters.ChatType.GROUPS,
-            receber_palpite
+    No MINDSHADE integrado, main.py centraliza /adivinha, /dica, /pular
+    e o recebimento de palpites. Nesse caso, chame registrar(app,
+    registrar_comandos=False, registrar_mensagens=False) para evitar
+    comandos e handlers duplicados. Os padrões True mantêm compatibilidade
+    com a execução independente deste módulo.
+    """
+    if registrar_comandos:
+        app.add_handler(CommandHandler("adivinha", adivinha))
+        app.add_handler(CommandHandler("dica", dica))
+        app.add_handler(CommandHandler("pular", pular_tema))
+
+    if registrar_mensagens:
+        app.add_handler(
+            MessageHandler(
+                filters.TEXT & ~filters.COMMAND & filters.ChatType.GROUPS,
+                receber_palpite
+            )
         )
-    )
