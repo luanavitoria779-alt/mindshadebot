@@ -4865,17 +4865,29 @@ def resetar_historico():
     PARTIDAS.clear()
 
 
-def registrar(app: Application):
-    """Registra os comandos próprios do Emoji.
+def registrar(
+    app: Application,
+    registrar_inicio: bool = True,
+    registrar_pular: bool = True,
+    registrar_respostas: bool = True,
+):
+    """Registra os handlers do Emoji.
 
-    /dica fica de fora de propósito: o main.py deve encaminhá-lo
-    ao jogo que estiver ativo no chat.
+    No MINDSHADE integrado, main.py controla o jogo ativo e registra
+    /emoji, /pular e as mensagens do grupo de forma centralizada.
+    Os parâmetros permitem evitar comandos/handlers duplicados.
+    Por padrão, mantém o comportamento antigo para uso independente.
     """
-    app.add_handler(CommandHandler("emoji", emoji))
-    app.add_handler(CommandHandler("pular", pular))
-    app.add_handler(
-        MessageHandler(
-            filters.TEXT & filters.ChatType.GROUPS & ~filters.COMMAND,
-            receber_resposta
+    if registrar_inicio:
+        app.add_handler(CommandHandler("emoji", emoji))
+
+    if registrar_pular:
+        app.add_handler(CommandHandler("pular", pular))
+
+    if registrar_respostas:
+        app.add_handler(
+            MessageHandler(
+                filters.TEXT & filters.ChatType.GROUPS & ~filters.COMMAND,
+                receber_resposta
+            )
         )
-    )
