@@ -1,5 +1,6 @@
 import asyncio
 import random
+import uuid
 
 from telegram import InlineKeyboardButton, InlineKeyboardMarkup, Update
 from telegram.ext import (
@@ -621,6 +622,23 @@ DESAFIOS = [
 PARTIDAS = {}
 
 
+
+def callback_da_partida_valido(partes, partida):
+    """Confere se o botão pertence à partida e à rodada atualmente ativas."""
+    if not partida or len(partes) != 5:
+        return False
+
+    try:
+        rodada = int(partes[3])
+    except (TypeError, ValueError):
+        return False
+
+    return (
+        partes[2] == partida.get("id")
+        and rodada == partida.get("rodada")
+    )
+
+
 def nome_usuario(user):
     return user.first_name or user.username or "Jogador"
 
@@ -652,6 +670,7 @@ async def iniciar_rodada(bot, chat_id):
         )
         return
 
+    partida["rodada"] += 1
     partida["jogador_atual"] = jogador["id"]
     partida["aguardando_escolha"] = True
     partida["aguardando_ok"] = False
@@ -659,8 +678,8 @@ async def iniciar_rodada(bot, chat_id):
 
     botoes = InlineKeyboardMarkup([
         [
-            InlineKeyboardButton("❤️ VERDADE", callback_data=f"vdd|{chat_id}|verdade"),
-            InlineKeyboardButton("😈 DESAFIO", callback_data=f"vdd|{chat_id}|desafio"),
+            InlineKeyboardButton("❤️ VERDADE", callback_data=f"vdd|{chat_id}|{partida['id']}|{partida['rodada']}|verdade"),
+            InlineKeyboardButton("😈 DESAFIO", callback_data=f"vdd|{chat_id}|{partida['id']}|{partida['rodada']}|desafio"),
         ]
     ])
 
@@ -720,6 +739,8 @@ async def vdd(update: Update, context: ContextTypes.DEFAULT_TYPE):
         return
 
     PARTIDAS[chat_id] = {
+        "id": uuid.uuid4().hex[:10],
+        "rodada": 0,
         "ativa": True,
         "dono": update.effective_user.id,
         "jogadores": {},
@@ -787,12 +808,19 @@ async def entrar(update: Update, context: ContextTypes.DEFAULT_TYPE):
 async def escolher(update: Update, context: ContextTypes.DEFAULT_TYPE):
     query = update.callback_query
     partes = query.data.split("|")
+    if len(partes) != 5:
+        await query.answer("Esse botão é antigo. Use os botões da rodada atual.", show_alert=True)
+        return
     chat_id = int(partes[1])
-    escolha = partes[2]
+    escolha = partes[4]
     partida = PARTIDAS.get(chat_id)
 
     if not partida or not partida["ativa"]:
         await query.answer("Essa partida já terminou.", show_alert=True)
+        return
+
+    if not callback_da_partida_valido(partes, partida):
+        await query.answer("Esse botão pertence a uma rodada anterior.", show_alert=True)
         return
 
     if not partida["aguardando_escolha"]:
@@ -853,11 +881,11 @@ async def escolher(update: Update, context: ContextTypes.DEFAULT_TYPE):
             botoes = InlineKeyboardMarkup([
                 [InlineKeyboardButton(
                     "🎲 Sortear pessoa",
-                    callback_data=f"alvo|{chat_id}|sortear"
+                    callback_data=f"alvo|{chat_id}|{partida['id']}|{partida['rodada']}|sortear"
                 )],
                 [InlineKeyboardButton(
                     "👆 Quero escolher",
-                    callback_data=f"alvo|{chat_id}|escolher"
+                    callback_data=f"alvo|{chat_id}|{partida['id']}|{partida['rodada']}|escolher"
                 )]
             ])
             await query.answer()
@@ -880,12 +908,19 @@ async def escolher(update: Update, context: ContextTypes.DEFAULT_TYPE):
 async def escolher_alvo(update: Update, context: ContextTypes.DEFAULT_TYPE):
     query = update.callback_query
     partes = query.data.split("|")
+    if len(partes) != 5:
+        await query.answer("Esse botão é antigo. Use os botões da rodada atual.", show_alert=True)
+        return
     chat_id = int(partes[1])
-    modo = partes[2]
+    modo = partes[4]
     partida = PARTIDAS.get(chat_id)
 
     if not partida or not partida["ativa"]:
         await query.answer("Essa partida já terminou.", show_alert=True)
+        return
+
+    if not callback_da_partida_valido(partes, partida):
+        await query.answer("Esse botão pertence a uma rodada anterior.", show_alert=True)
         return
 
     if query.from_user.id != partida["jogador_atual"]:
@@ -919,7 +954,7 @@ async def escolher_alvo(update: Update, context: ContextTypes.DEFAULT_TYPE):
     botoes = [
         [InlineKeyboardButton(
             pessoa["nome"],
-            callback_data=f"alvofinal|{chat_id}|{pessoa['id']}"
+            callback_data=f"alvofinal|{chat_id}|{partida['id']}|{partida['rodada']}|{pessoa['id']}"
         )]
         for pessoa in outros
     ]
@@ -933,12 +968,19 @@ async def escolher_alvo(update: Update, context: ContextTypes.DEFAULT_TYPE):
 async def escolher_alvo_final(update: Update, context: ContextTypes.DEFAULT_TYPE):
     query = update.callback_query
     partes = query.data.split("|")
+    if len(partes) != 5:
+        await query.answer("Esse botão é antigo. Use os botões da rodada atual.", show_alert=True)
+        return
     chat_id = int(partes[1])
-    alvo_id = int(partes[2])
+    alvo_id = int(partes[4])
     partida = PARTIDAS.get(chat_id)
 
     if not partida or not partida["ativa"]:
         await query.answer("Essa partida já terminou.", show_alert=True)
+        return
+
+    if not callback_da_partida_valido(partes, partida):
+        await query.answer("Esse botão pertence a uma rodada anterior.", show_alert=True)
         return
 
     if query.from_user.id != partida["jogador_atual"]:
@@ -1014,4 +1056,4 @@ def registrar(app: Application, registrar_inicio=True):
     app.add_handler(CommandHandler("parar", parar, filters=grupo))
     app.add_handler(CallbackQueryHandler(escolher, pattern=r"^vdd\|"))
     app.add_handler(CallbackQueryHandler(escolher_alvo, pattern=r"^alvo\|"))
-    app.add_handler(CallbackQueryHandler(escolher_alvo_final, pattern=r"^alvofinal\|"))
+    app.add_handler(CallbackQueryHandler(escolh
