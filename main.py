@@ -2,12 +2,15 @@
 import os
 import logging
 import random
+import unicodedata
 
 from telegram import Update
 from telegram.ext import (
     Application,
     CommandHandler,
+    MessageHandler,
     ContextTypes,
+    filters,
 )
 
 logging.basicConfig(
@@ -15,9 +18,11 @@ logging.basicConfig(
     level=logging.INFO,
 )
 
-TOKEN = os.getenv("BOT_TOKEN")
+TOKEN = os.environ["BOT_TOKEN"]
+WEBHOOK_SECRET = os.environ["WEBHOOK_SECRET"]
+RENDER_URL = os.environ["RENDER_EXTERNAL_URL"].rstrip("/")
+PORT = int(os.environ.get("PORT", "10000"))
 
-# Banco inicial de perguntas
 VERDADES = [
     "Qual foi sua maior vergonha?",
     "Você já mentiu para alguém deste grupo?",
@@ -44,6 +49,11 @@ PERGUNTAS = [
 PONTOS = {}
 
 
+def normalizar(texto):
+    texto = unicodedata.normalize("NFD", texto.lower())
+    return "".join(c for c in texto if unicodedata.category(c) != "Mn").strip()
+
+
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await update.message.reply_text(
         "🖤 Bem-vindo ao MINDSHADE!\n\n"
@@ -67,18 +77,18 @@ async def jogos(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
 
 async def vd(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    tipo = random.choice(["VERDADE 🗣️", "DESAFIO 🔥"])
-    if tipo.startswith("VERDADE"):
-        pergunta = random.choice(VERDADES)
+    if random.choice([True, False]):
+        texto = "🎭 VERDADE 🗣️\n\n" + random.choice(VERDADES)
     else:
-        pergunta = random.choice(DESAFIOS)
+        texto = "🔥 DESAFIO\n\n" + random.choice(DESAFIOS)
 
-    await update.message.reply_text(f"🎭 {tipo}\n\n{pergunta}")
+    await update.message.reply_text(texto)
 
 
 async def adivinha(update: Update, context: ContextTypes.DEFAULT_TYPE):
     pergunta, resposta = random.choice(PERGUNTAS)
     context.chat_data["resposta"] = resposta
+
     await update.message.reply_text(
         f"🧩 CHARADA\n\n{pergunta}\n\n"
         "Responda aqui no grupo!"
@@ -93,6 +103,7 @@ async def emoji(update: Update, context: ContextTypes.DEFAULT_TYPE):
         "🍕❤️ — Qual é a sua interpretação?",
         "🦁👑 — Que filme esses emojis representam?",
     ]
+
     await update.message.reply_text(
         "🎲 DESAFIO DE EMOJIS\n\n" + random.choice(desafios)
     )
@@ -100,20 +111,14 @@ async def emoji(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
 async def ranking(update: Update, context: ContextTypes.DEFAULT_TYPE):
     chat_id = update.effective_chat.id
-    ranking_chat = PONTOS.get(chat_id, {})
+    dados = PONTOS.get(chat_id, {})
 
-    if not ranking_chat:
-        await update.message.reply_text(
-            "🏆 O ranking ainda está vazio!"
-        )
+    if not dados:
+        await update.message.reply_text("🏆 O ranking ainda está vazio!")
         return
 
+    ordenado = sorted(dados.items(), key=lambda item: item[1], reverse=True)
     texto = "🏆 RANKING MINDSHADE\n\n"
-    ordenado = sorted(
-        ranking_chat.items(),
-        key=lambda item: item[1],
-        reverse=True,
-    )
 
     for posicao, (nome, pontos) in enumerate(ordenado[:10], 1):
         texto += f"{posicao}. {nome} — {pontos} pontos\n"
@@ -122,21 +127,17 @@ async def ranking(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
 
 async def responder(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    if not update.message or not update.message.text:
-        return
-
     resposta = context.chat_data.get("resposta")
-    if not resposta:
+
+    if not resposta or not update.message or not update.message.text:
         return
 
-    tentativa = update.message.text.strip().lower()
-    tentativa = tentativa.replace("á", "a").replace("ã", "a")
-    tentativa = tentativa.replace("é", "e").replace("ó", "o")
+    tentativa = normalizar(update.message.text)
 
-    if tentativa == resposta:
+    if tentativa == normalizar(resposta):
         usuario = update.effective_user
-        nome = usuario.first_name
         chat_id = update.effective_chat.id
+        nome = usuario.first_name
 
         PONTOS.setdefault(chat_id, {})
         PONTOS[chat_id][nome] = PONTOS[chat_id].get(nome, 0) + 1
@@ -150,9 +151,6 @@ async def responder(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
 
 def main():
-    if not TOKEN:
-        raise RuntimeError("A variável BOT_TOKEN não foi configurada.")
-
     app = Application.builder().token(TOKEN).build()
 
     app.add_handler(CommandHandler("start", start))
@@ -163,15 +161,19 @@ def main():
     app.add_handler(CommandHandler("ranking", ranking))
 
     app.add_handler(
-        __import__("telegram.ext", fromlist=["MessageHandler"]).MessageHandler(
-            __import__("telegram.ext", fromlist=["filters"]).filters.TEXT
-            & ~__import__("telegram.ext", fromlist=["filters"]).filters.COMMAND,
-            responder,
-        )
+        MessageHandler(filters.TEXT & ~filters.COMMAND, responder)
     )
 
-    print("MINDSHADE iniciado!")
-    app.run_polling()
+    print("MINDSHADE iniciado com webhook!")
+
+    app.run_webhook(
+        listen="0.0.0.0",
+        port=PORT,
+        url_path="telegram",
+        webhook_url=f"{RENDER_URL}/telegram",
+        secret_token=WEBHOOK_SECRET,
+        drop_pending_updates=True,
+    )
 
 
 if __name__ == "__main__":
